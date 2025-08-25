@@ -1,0 +1,84 @@
+-- Create Database
+CREATE DATABASE LoanManagementDB;
+GO
+
+USE LoanManagementDB;
+GO
+
+-- ========================
+-- Table: Users
+-- ========================
+CREATE TABLE Users (
+    UserId INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(150) NOT NULL,
+    Email NVARCHAR(150) UNIQUE NOT NULL,
+    PasswordHash NVARCHAR(500) NOT NULL,
+    Role NVARCHAR(50) NOT NULL,   -- e.g., Admin, Officer, Customer
+    Status BIT NOT NULL DEFAULT 1,  -- Active = 1, Inactive = 0
+    CreatedDate DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- ========================
+-- Table: BackgroundVerifications
+-- ========================
+CREATE TABLE BackgroundVerifications (
+    BgVerificationId INT IDENTITY(1,1) PRIMARY KEY,
+    CustomerId INT NOT NULL, -- FK to Users(UserId) with Role='Customer'
+    OfficerId INT NOT NULL,  -- FK to Users(UserId) with Role='Officer'
+    VerificationStatus NVARCHAR(50) NOT NULL, -- Pending/Approved/Rejected
+    Remarks NVARCHAR(500) NULL,
+    VerificationDate DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_BackgroundVerification_Customer FOREIGN KEY (CustomerId) REFERENCES Users(UserId),
+    CONSTRAINT FK_BackgroundVerification_Officer FOREIGN KEY (OfficerId) REFERENCES Users(UserId)
+);
+
+-- ========================
+-- Table: Feedback
+-- ========================
+CREATE TABLE Feedback (
+    FeedbackId INT IDENTITY(1,1) PRIMARY KEY,
+    CustomerId INT NOT NULL, -- FK to Users(UserId)
+    Question NVARCHAR(500) NOT NULL,
+    Answer NVARCHAR(500) NULL,
+    CreatedDate DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Feedback_Customer FOREIGN KEY (CustomerId) REFERENCES Users(UserId)
+);
+
+-- ========================
+-- Table: Help
+-- ========================
+CREATE TABLE Help (
+    HelpId INT IDENTITY(1,1) PRIMARY KEY,
+    Question NVARCHAR(500) NOT NULL,
+    Answer NVARCHAR(500) NULL,
+    CreatedDate DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- ========================
+-- Table: Loans
+-- ========================
+CREATE TABLE Loans (
+    LoanId INT IDENTITY(1,1) PRIMARY KEY,
+    CustomerId INT NOT NULL,  -- FK to Users(UserId)
+    LoanType NVARCHAR(100) NOT NULL,  -- e.g., Home, Personal, Business
+    Amount DECIMAL(18,2) NOT NULL,
+    Status NVARCHAR(50) NOT NULL,  -- Pending/Approved/Rejected
+    AssignedOfficerId INT NULL,    -- FK to Users(UserId) with Role='Officer'
+    CreatedDate DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_Loan_Customer FOREIGN KEY (CustomerId) REFERENCES Users(UserId),
+    CONSTRAINT FK_Loan_Officer FOREIGN KEY (AssignedOfficerId) REFERENCES Users(UserId)
+);
+
+-- ========================
+-- Table: LoanVerifications
+-- ========================
+CREATE TABLE LoanVerifications (
+    LoanVerificationId INT IDENTITY(1,1) PRIMARY KEY,
+    LoanId INT NOT NULL, -- FK to Loans
+    OfficerId INT NOT NULL, -- FK to Users(UserId)
+    VerificationStatus NVARCHAR(50) NOT NULL, -- Pending/Approved/Rejected
+    Remarks NVARCHAR(500) NULL,
+    VerificationDate DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_LoanVerification_Loan FOREIGN KEY (LoanId) REFERENCES Loans(LoanId),
+    CONSTRAINT FK_LoanVerification_Officer FOREIGN KEY (OfficerId) REFERENCES Users(UserId)
+);
